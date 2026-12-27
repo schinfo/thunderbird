@@ -29,18 +29,36 @@ statt 1) beim Ein- und Ausklappen dazu.
 3. Die Summe der Smart-Ordner wird aus den echten Ordnern berechnet
    (`_updateSmartFolderTotals`), bei Änderungen und beim Ein- und Ausklappen.
 
-## Einbau ins PKGBUILD
+## Einbau ins PKGBUILD (wer selbst baut)
 
 Datei neben das PKGBUILD legen und in `source=(...)` eintragen samt
 Prüfsumme. `prepare()` wendet alle `*.patch` aus `source` mit `patch -Np1`
 an.
 
-## Schnelltest ohne Neubau
+## Ohne Neubau einspielen (empfohlen)
 
-Die Änderung lässt sich in `omni.ja` testen
-(`chrome/messenger/content/messenger/about3Pane.js`, `patch -p0`).
+Thunderbird muss beendet sein. Das Skript spielt den Patch in die
+`omni.ja` ein, legt ein Backup `omni.ja.orig` an und bricht ab, wenn der
+Patch nicht zur installierten Version passt:
+
+```bash
+git clone https://github.com/schinfo/thunderbird
+cd thunderbird
+./patch-omni.sh
+thunderbird -purgecaches
+```
+
+Original wiederherstellen:
+
+```bash
+./patch-omni.sh restore
+```
+
+Nach jedem Thunderbird-Update muss das Skript erneut ausgeführt werden.
 
 ## Stand
 
-Einzelpatches gegen 162 in `omni.ja` getestet. Der zusammengefasste Patch
-ist gegen den Quelltext 161.0 geprüft (`patch -Np1`).
+Einzelpatches gegen 162 in `omni.ja` getestet, Ergebnis wie erwartet. Der
+zusammengefasste Patch ist gegen den Quelltext 161.0 geprüft (`patch -Np1`).
+`patch-omni.sh` ist mit einer Test-`omni.ja` geprüft (einspielen, zweiter
+Aufruf, wiederherstellen), noch nicht mit der echten Installation.
