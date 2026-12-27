@@ -1,0 +1,100 @@
+--- a/comm/mail/base/content/about3Pane.js
++++ b/comm/mail/base/content/about3Pane.js
+@@ -2840,6 +2840,63 @@
+       // Update the row itself.
+       row.updateTotalMessageCount();
+     });
++    this._updateSmartFolderTotals();
++  },
++
++  /**
++   * The total count of a smart folder (e.g. the unified "Trash") is stored in
++   * a virtual folder database that is only refreshed once the folder is
++   * opened. Compute the total from the searched folders instead, so the
++   * displayed value follows changes in the real folders immediately.
++   *
++   * All smart folders are recalculated, including when the notification came
++   * from the smart folder itself, which carries the stale value.
++   */
++  _updateSmartFolderTotals() {
++    const smartMode = this._modes.smart;
++    if (!smartMode?.active) {
++      return;
++    }
++    for (const folderType of smartMode._folderTypes) {
++      if (!folderType.folderURI) {
++        continue;
++      }
++      const smartFolder = MailServices.folderLookup.getFolderForURL(
++        folderType.folderURI
++      );
++      if (!smartFolder) {
++        continue;
++      }
++      const searchFolders =
++        VirtualFolderHelper.wrapVirtualFolder(smartFolder).searchFolders;
++      let total = 0;
++      for (const searchFolder of searchFolders) {
++        if (searchFolder.URI != smartFolder.URI) {
++          total += Math.max(0, searchFolder.getTotalMessages(false));
++        }
++      }
++      this._changeRows(smartFolder, row => {
++        row.totalCount = total;
++      });
++    }
++  },
++
++  /**
++   * Re-read the total count of a folder shortly after a change notification,
++   * so that the displayed value can't stay stale after bulk operations.
++   *
++   * @param {nsIMsgFolder} folder
++   */
++  scheduleTotalCountRefresh(folder) {
++    this._totalCountRefreshTimers ??= new Map();
++    if (this._totalCountRefreshTimers.has(folder.URI)) {
++      return;
++    }
++    const timer = setTimeout(() => {
++      this._totalCountRefreshTimers.delete(folder.URI);
++      this.changeTotalCount(folder);
++    }, 250);
++    this._totalCountRefreshTimers.set(folder.URI, timer);
+   },
+ 
+   /**
+@@ -3137,6 +3194,7 @@
+     target.updateUnreadMessageCount();
+     target.updateTotalMessageCount();
+     target.updateNewMessages();
++    this._updateSmartFolderTotals();
+   },
+ 
+   _onExpanded({ target }) {
+@@ -3158,6 +3216,7 @@
+     };
+ 
+     updateRecursively(target);
++    this._updateSmartFolderTotals();
+ 
+     // Get server type. IMAP is the only server type that does folder discovery.
+     const folder = MailServices.folderLookup.getFolderForURL(target.uri);
+@@ -6383,10 +6442,14 @@
+         folderPane.changeUnreadCount(folder, newValue);
+         break;
+       case "TotalMessages":
+-        if (oldValue == newValue) {
+-          break;
+-        }
++        // Don't skip when oldValue == newValue: bulk deletions (emptying the
++        // trash, deleting junk) can report equal values while the folder's
++        // real count (including pending counts) has already changed. The row
++        // reads the current value from the folder anyway.
+         folderPane.changeTotalCount(folder, newValue);
++        // The count may still be settling (pending counts, expunge), so read
++        // it once more after the current notification has been processed.
++        folderPane.scheduleTotalCountRefresh(folder);
+         if (gFolder && folder?.URI == gFolder.URI) {
+           threadPaneHeader.updateMessageCount(newValue);
+         }
