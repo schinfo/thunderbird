@@ -1,6 +1,6 @@
 --- a/comm/mail/base/content/about3Pane.js
 +++ b/comm/mail/base/content/about3Pane.js
-@@ -2840,6 +2840,63 @@
+@@ -2840,6 +2840,82 @@
        // Update the row itself.
        row.updateTotalMessageCount();
      });
@@ -59,12 +59,31 @@
 +    const timer = setTimeout(() => {
 +      this._totalCountRefreshTimers.delete(folder.URI);
 +      this.changeTotalCount(folder);
++      // IMAP servers may settle the final count later (expunge), and don't
++      // always send a notification for it, so look once more.
++      setTimeout(() => this.changeTotalCount(folder), 3000);
 +    }, 250);
 +    this._totalCountRefreshTimers.set(folder.URI, timer);
++  },
++
++  /**
++   * Called when a message was added to or removed from a folder. For the
++   * trash and junk folders the displayed total count is refreshed, because
++   * emptying them doesn't reliably send a total count notification.
++   *
++   * @param {nsIMsgFolder} folder
++   */
++  onTrashOrJunkMessageChanged(folder) {
++    if (
++      folder instanceof Ci.nsIMsgFolder &&
++      folder.flags & (Ci.nsMsgFolderFlags.Trash | Ci.nsMsgFolderFlags.Junk)
++    ) {
++      this.scheduleTotalCountRefresh(folder);
++    }
    },
  
    /**
-@@ -3137,6 +3194,7 @@
+@@ -3137,6 +3213,7 @@
      target.updateUnreadMessageCount();
      target.updateTotalMessageCount();
      target.updateNewMessages();
@@ -72,7 +91,7 @@
    },
  
    _onExpanded({ target }) {
-@@ -3158,6 +3216,7 @@
+@@ -3158,6 +3235,7 @@
      };
  
      updateRecursively(target);
@@ -80,7 +99,28 @@
  
      // Get server type. IMAP is the only server type that does folder discovery.
      const folder = MailServices.folderLookup.getFolderForURL(target.uri);
-@@ -6383,10 +6442,14 @@
+@@ -6321,7 +6399,9 @@
+     folderPane.setSortOrderOnNewFolder(parentFolder, childFolder);
+     folderPane.addFolder(parentFolder, childFolder);
+   },
+-  onMessageAdded() {},
++  onMessageAdded(parentItem) {
++    folderPane.onTrashOrJunkMessageChanged(parentItem);
++  },
+   onFolderRemoved(parentFolder, childFolder) {
+     // Check if the folder is in the selection range before we remove it.
+     const row = folderPane.getRowForFolder(childFolder.URI);
+@@ -6348,7 +6428,8 @@
+       });
+     }
+   },
+-  onMessageRemoved() {
++  onMessageRemoved(parentItem) {
++    folderPane.onTrashOrJunkMessageChanged(parentItem);
+     if (gViewWrapper?.isSynthetic) {
+       window.threadPaneHeader.updateMessageCount(gDBView.numMsgsInView);
+     }
+@@ -6383,10 +6464,14 @@
          folderPane.changeUnreadCount(folder, newValue);
          break;
        case "TotalMessages":

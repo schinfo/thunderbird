@@ -26,7 +26,10 @@ statt 1) beim Ein- und Ausklappen dazu.
 1. Die Abbruchbedingung bei gleichen Werten entfällt.
 2. Der Wert wird 250 ms später noch einmal gelesen
    (`scheduleTotalCountRefresh`).
-3. Die Summe der Smart-Ordner wird aus den echten Ordnern berechnet
+3. Für Papierkorb und Spam wird der Wert auch bei "Nachricht hinzugefügt/entfernt"
+   und noch einmal nach 3 Sekunden neu gelesen (IMAP meldet die endgültige Zahl
+   nicht immer mit einer eigenen Benachrichtigung).
+4. Die Summe der Smart-Ordner wird aus den echten Ordnern berechnet
    (`_updateSmartFolderTotals`), bei Änderungen und beim Ein- und Ausklappen.
 
 ## Einbau ins PKGBUILD (wer selbst baut)
@@ -57,6 +60,8 @@ Original wiederherstellen:
 Nach jedem Thunderbird-Update muss das Skript erneut ausgeführt werden.
 
 ## Stand
+
+Branch `testing`: Fassung mit Nachrichten-Ereignissen noch nicht getestet.
 
 Einzelpatches gegen 162 in `omni.ja` getestet, Ergebnis wie erwartet. Der
 zusammengefasste Patch ist gegen den Quelltext 161.0 geprüft (`patch -Np1`).
