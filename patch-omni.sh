@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spielt thunderbird-folderpane-total-count.patch in die omni.ja von Thunderbird ein.
+# Spielt die Patches für die Gesamtzahl in der Ordnerleiste in die omni.ja von Thunderbird ein.
 # Aufruf:  ./patch-omni.sh [apply|restore] [Pfad/zur/omni.ja]
 # Thunderbird muss beendet sein. Nach jedem Thunderbird-Update erneut ausführen.
 set -euo pipefail
@@ -7,9 +7,13 @@ set -euo pipefail
 MODE="${1:-apply}"
 OMNI="${2:-/usr/lib/thunderbird/omni.ja}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PATCH_FILE="$DIR/thunderbird-folderpane-total-count.patch"
-TARGET="chrome/messenger/content/messenger/about3Pane.js"
 BACKUP="$OMNI.orig"
+
+# Patch-Datei | Zieldatei in der omni.ja | Erkennungstext (bereits eingespielt?)
+PATCHES=(
+  "thunderbird-folderpane-total-count.patch|chrome/messenger/content/messenger/about3Pane.js|_updateSmartFolderTotals"
+  "thunderbird-folderpane-tooltip.patch|chrome/messenger/content/messenger/folder-tree-row.mjs|Keep the tooltip (aria label)"
+)
 
 SUDO=""
 [ -w "$(dirname "$OMNI")" ] || SUDO="sudo"
@@ -27,7 +31,10 @@ if [ "$MODE" = "restore" ]; then
 fi
 
 [ -f "$OMNI" ] || { echo "Nicht gefunden: $OMNI" >&2; exit 1; }
-[ -f "$PATCH_FILE" ] || { echo "Patch fehlt: $PATCH_FILE" >&2; exit 1; }
+for entry in "${PATCHES[@]}"; do
+  IFS='|' read -r pf _ _ <<< "$entry"
+  [ -f "$DIR/$pf" ] || { echo "Patch fehlt: $DIR/$pf" >&2; exit 1; }
+done
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -36,15 +43,25 @@ mkdir "$WORK/omni"
 # unzip meldet bei omni.ja eine harmlose Warnung (Exit-Code 1)
 (cd "$WORK/omni" && unzip -q "$OMNI") || [ $? -le 1 ]
 
-if grep -q "_updateSmartFolderTotals" "$WORK/omni/$TARGET"; then
-  echo "Patch ist bereits eingespielt."
-  exit 0
-fi
+TODO=()
+for entry in "${PATCHES[@]}"; do
+  IFS='|' read -r pf target marker <<< "$entry"
+  if grep -qF "$marker" "$WORK/omni/$target"; then
+    echo "Bereits eingespielt: $pf"
+    continue
+  fi
+  # Erst trocken testen, damit nichts halb geändert wird.
+  (cd "$WORK/omni" && patch --dry-run -p0 "$target" < "$DIR/$pf" >/dev/null) \
+    || { echo "Patch passt nicht auf diese Thunderbird-Version: $pf" >&2; exit 1; }
+  TODO+=("$entry")
+done
 
-# Erst trocken testen, damit nichts halb geändert wird.
-(cd "$WORK/omni" && patch --dry-run -p0 "$TARGET" < "$PATCH_FILE") \
-  || { echo "Patch passt nicht auf diese Thunderbird-Version." >&2; exit 1; }
-(cd "$WORK/omni" && patch -p0 "$TARGET" < "$PATCH_FILE")
+[ ${#TODO[@]} -gt 0 ] || { echo "Nichts zu tun."; exit 0; }
+
+for entry in "${TODO[@]}"; do
+  IFS='|' read -r pf target _ <<< "$entry"
+  (cd "$WORK/omni" && patch -p0 "$target" < "$DIR/$pf")
+done
 
 [ -f "$BACKUP" ] || $SUDO cp "$OMNI" "$BACKUP"
 

@@ -20,7 +20,7 @@ statt 1) beim Ein- und Ausklappen dazu.
 
 ## Lösung
 
-`thunderbird-folderpane-total-count.patch` ändert nur
+`thunderbird-folderpane-total-count.patch` ändert
 `comm/mail/base/content/about3Pane.js`:
 
 1. Die Abbruchbedingung bei gleichen Werten entfällt.
@@ -37,6 +37,12 @@ statt 1) beim Ein- und Ausklappen dazu.
 Datei neben das PKGBUILD legen und in `source=(...)` eintragen samt
 Prüfsumme. `prepare()` wendet alle `*.patch` aus `source` mit `patch -Np1`
 an.
+
+`thunderbird-folderpane-tooltip.patch` ändert
+`comm/mail/base/content/widgets/folder-tree-row.mjs`: Das Infofenster
+(Tooltip) der Ordnerzeile wurde nur bei Änderung der ungelesenen Nachrichten
+neu gebaut und zeigte deshalb eine veraltete Gesamtzahl. Es wird jetzt auch
+bei Änderung der Gesamtzahl neu gebaut.
 
 ## Ohne Neubau einspielen (empfohlen)
 
@@ -61,9 +67,12 @@ Nach jedem Thunderbird-Update muss das Skript erneut ausgeführt werden.
 
 ## Stand
 
-Branch `testing`: Fassung mit Nachrichten-Ereignissen noch nicht getestet.
+Mit Thunderbird 162 (Arch Linux, IMAP) getestet: Gesamtzahlen von Papierkorb
+und Smart-Ordner stimmen nach Löschen und Leeren sofort, das Infofenster passt
+zur Zahl. Beide Patches sind gegen den Quelltext 161.0 geprüft (`patch -Np1`).
 
-Einzelpatches gegen 162 in `omni.ja` getestet, Ergebnis wie erwartet. Der
-zusammengefasste Patch ist gegen den Quelltext 161.0 geprüft (`patch -Np1`).
+Bekannte Einschränkung: Die Nachrichtenliste im Sammel-Papierkorb (Smart-Ordner)
+zeigt eine gelöschte Nachricht weiter an, bis man den Ordner neu auswählt.
+Das ist nicht Teil dieser Patches.
 `patch-omni.sh` ist mit einer Test-`omni.ja` geprüft (einspielen, zweiter
-Aufruf, wiederherstellen), noch nicht mit der echten Installation.
+Aufruf, wiederherstellen).

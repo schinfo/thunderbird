@@ -1,0 +1,11 @@
+--- a/comm/mail/base/content/widgets/folder-tree-row.mjs
++++ b/comm/mail/base/content/widgets/folder-tree-row.mjs
+@@ -191,6 +191,8 @@
+       this.#totalCount = value;
+       this.classList.toggle("total", value > 0);
+       this.#updateTextNode(this.totalCountLabel, value);
++      // Keep the tooltip (aria label) in sync with the shown total count.
++      this.#scheduleAriaLabelUpdate();
+     }
+ 
+     this.toggleTotalCountBadgeVisibility(
