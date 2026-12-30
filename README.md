@@ -65,6 +65,22 @@ Original wiederherstellen:
 
 Nach jedem Thunderbird-Update muss das Skript erneut ausgeführt werden.
 
+## Optional: feste Spalten (Ungelesen, Gesamt, Größe)
+
+`thunderbird-folderpane-columns.patch` ändert das Stylesheet
+`chrome/classic/skin/classic/messenger/about3Pane.css` (in der `omni.ja`).
+Die drei Werte stehen rechtsbündig in festen Spalten untereinander. Die Breiten
+stehen oben im angehängten Block als `--folderpane-col-*-width` und lassen
+sich dort ändern. Spalten, die in der Ordnerleiste ausgeblendet sind, belegen
+keinen Platz. Noch nicht in `patch-omni.sh` enthalten, Einspielen von Hand:
+
+```bash
+cd <entpackte omni.ja>
+patch -p0 chrome/classic/skin/classic/messenger/about3Pane.css < thunderbird-folderpane-columns.patch
+```
+
+Stand: nur in einer Testansicht geprüft, nicht in Thunderbird.
+
 ## Stand
 
 Mit Thunderbird 162 (Arch Linux, IMAP) getestet: Gesamtzahlen von Papierkorb

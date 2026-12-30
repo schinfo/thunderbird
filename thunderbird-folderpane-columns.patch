@@ -1,0 +1,45 @@
+--- a/chrome/classic/skin/classic/messenger/about3Pane.css
++++ b/chrome/classic/skin/classic/messenger/about3Pane.css
+@@ -702,3 +702,42 @@
+   > .account-indicator {
+   display: inline-flex;
+ }
++
++/* Feste Spalten für Ungelesen, Gesamt und Größe (rechtsbündig).
++ * Die Breiten lassen sich hier anpassen. */
++:root {
++  --folderpane-col-unread-width: 6.5ch;
++  --folderpane-col-total-width: 6.5ch;
++  --folderpane-col-size-width: 8ch;
++}
++
++li > .container > .folder-count-badge,
++li > .container > .folder-size {
++  display: inline-block;
++  visibility: hidden;
++  box-sizing: border-box;
++  text-align: end;
++}
++
++li > .container > .unread-count.folder-count-badge {
++  inline-size: var(--folderpane-col-unread-width);
++}
++
++li.unread > .container > .unread-count.folder-count-badge,
++li > .container > .total-count.folder-count-badge,
++li > .container > .folder-size:not(:empty) {
++  visibility: visible;
++}
++
++li > .container > .total-count.folder-count-badge {
++  inline-size: var(--folderpane-col-total-width);
++}
++
++li > .container > .folder-size {
++  inline-size: var(--folderpane-col-size-width);
++}
++
++/* Ausgeblendete Spalten (Einstellung in der Ordnerleiste) belegen keinen Platz. */
++li > .container > [hidden] {
++  display: none !important;
++}
