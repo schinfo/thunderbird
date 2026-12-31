@@ -82,6 +82,15 @@ Datenbank-Zähler, anstehende Zähler auf 0 und ruft `UpdateSummaryTotals(true)`
 auf, damit die Oberfläche benachrichtigt wird.
 Wirkt nicht über `omni.ja`, nur im Build.
 
+## Optional: Nachrichtenliste nach "Papierkorb leeren" neu aufbauen (ungetestet)
+
+`thunderbird-folderpane-emptytrash-view.patch` ändert
+`comm/mail/base/content/about3Pane.js`: Nach "Papierkorb leeren" im
+Ordnerkontextmenü wird die Nachrichtenliste eines angezeigten Papierkorbs
+(auch des Sammel-Papierkorbs) nach 1,5 s und, falls noch Zeilen da sind, nach
+5 s neu aufgebaut (`folderPane._onSelect()`). Behebt die bekannte
+Einschränkung unten. Steht im Skript `patch-omni.sh`. Branch `liste`, bis getestet.
+
 ## Stand
 
 Mit Thunderbird 162 (Arch Linux, IMAP) getestet: Gesamtzahlen von Papierkorb

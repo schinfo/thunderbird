@@ -1,0 +1,22 @@
+--- a/comm/mail/base/content/about3Pane.js	2026-12-31 14:48:06.427343411 +0100
++++ b/comm/mail/base/content/about3Pane.js	2026-12-31 14:48:06.428957026 +0100
+@@ -959,6 +959,19 @@
+         break;
+       case "folderPaneContext-emptyTrash":
+         FolderCommands.emptyTrash(folder);
++        // The message list of a displayed trash (also the unified one) keeps
++        // showing the deleted messages. Rebuild the view once the server has
++        // finished.
++        for (const delay of [1500, 5000]) {
++          setTimeout(() => {
++            if (
++              gFolder?.getFlag(Ci.nsMsgFolderFlags.Trash) &&
++              gDBView?.rowCount
++            ) {
++              folderPane._onSelect();
++            }
++          }, delay);
++        }
+         break;
+       case "folderPaneContext-emptyJunk":
+         FolderCommands.emptyJunk(folder);

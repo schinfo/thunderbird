@@ -13,6 +13,7 @@ BACKUP="$OMNI.orig"
 PATCHES=(
   "thunderbird-folderpane-total-count.patch|chrome/messenger/content/messenger/about3Pane.js|_updateSmartFolderTotals"
   "thunderbird-folderpane-tooltip.patch|chrome/messenger/content/messenger/folder-tree-row.mjs|Keep the tooltip (aria label)"
+  "thunderbird-folderpane-emptytrash-view.patch|chrome/messenger/content/messenger/about3Pane.js|Rebuild the view once the server has"
 )
 
 SUDO=""
