@@ -65,6 +65,19 @@ Original wiederherstellen:
 
 Nach jedem Thunderbird-Update muss das Skript erneut ausgeführt werden.
 
+## C++-Patch (nur beim Selbstbauen, ungetestet)
+
+`thunderbird-imap-emptytrash-counts.patch` ändert
+`comm/mailnews/imap/src/nsImapMailFolder.cpp` (Quelltext 162.0, `patch -Np1`,
+Trockenlauf bestanden, noch nicht gebaut).
+
+Ursache im Kern: `nsImapMailFolder::EmptyTrash` löscht Summary-Datei und
+Speicher (`DeleteStorage`), setzt aber den zwischengespeicherten Zähler
+(`mNumTotalMessages`) nie zurück und meldet nichts. Er stimmt erst nach einem
+Neustart wieder. Der Patch ruft danach `trashFolder->UpdateSummaryTotals(true)`
+auf: Zähler neu aus der leeren Datenbank lesen, Oberfläche benachrichtigen.
+Wirkt nicht über `omni.ja`, nur im Build.
+
 ## Stand
 
 Mit Thunderbird 162 (Arch Linux, IMAP) getestet: Gesamtzahlen von Papierkorb

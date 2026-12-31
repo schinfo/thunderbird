@@ -1,0 +1,13 @@
+--- a/comm/mailnews/imap/src/nsImapMailFolder.cpp	2026-12-31 11:20:22.138913885 +0100
++++ b/comm/mailnews/imap/src/nsImapMailFolder.cpp	2026-12-31 11:20:22.171895581 +0100
+@@ -1573,6 +1573,10 @@
+   NS_ENSURE_SUCCESS(rv, rv);
+   if (transferInfo) trashFolder->SetDBTransferInfo(transferInfo);
+   trashFolder->SetSizeOnDisk(0);
++  // The storage and summary file are gone, but the cached message counts
++  // were never reset. Re-read them from the (now empty) database and notify
++  // listeners, so the folder pane shows 0 right away.
++  trashFolder->UpdateSummaryTotals(true);
+ 
+   // The trash folder has effectively been deleted.
+   nsCOMPtr<nsIMsgFolderNotificationService> notifier =
