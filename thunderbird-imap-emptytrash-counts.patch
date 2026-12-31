@@ -1,13 +1,33 @@
---- a/comm/mailnews/imap/src/nsImapMailFolder.cpp	2026-12-31 11:20:22.138913885 +0100
-+++ b/comm/mailnews/imap/src/nsImapMailFolder.cpp	2026-12-31 11:20:22.171895581 +0100
-@@ -1573,6 +1573,10 @@
-   NS_ENSURE_SUCCESS(rv, rv);
+--- a/comm/mailnews/imap/src/nsImapMailFolder.cpp	2026-12-31 13:36:39.045781579 +0100
++++ b/comm/mailnews/imap/src/nsImapMailFolder.cpp	2026-12-31 13:36:39.103368715 +0100
+@@ -1574,6 +1574,30 @@
    if (transferInfo) trashFolder->SetDBTransferInfo(transferInfo);
    trashFolder->SetSizeOnDisk(0);
-+  // The storage and summary file are gone, but the cached message counts
-+  // were never reset. Re-read them from the (now empty) database and notify
-+  // listeners, so the folder pane shows 0 right away.
-+  trashFolder->UpdateSummaryTotals(true);
  
++  // The storage and summary file are gone, but neither the counts restored
++  // by SetDBTransferInfo nor the cached and pending counts were reset, and
++  // nothing was reported to listeners. Zero them and notify, so the folder
++  // pane shows 0 right away.
++  {
++    nsCOMPtr<nsIMsgDatabase> db;
++    trashFolder->GetMsgDatabase(getter_AddRefs(db));
++    nsCOMPtr<nsIDBFolderInfo> folderInfo;
++    if (db) db->GetDBFolderInfo(getter_AddRefs(folderInfo));
++    if (folderInfo) {
++      int32_t numMsgs = 0, numUnread = 0;
++      folderInfo->GetNumMessages(&numMsgs);
++      folderInfo->GetNumUnreadMessages(&numUnread);
++      folderInfo->ChangeNumMessages(-numMsgs);
++      folderInfo->ChangeNumUnreadMessages(-numUnread);
++    }
++    int32_t pendingTotal = 0, pendingUnread = 0;
++    trashFolder->GetNumPendingTotalMessages(&pendingTotal);
++    trashFolder->GetNumPendingUnread(&pendingUnread);
++    trashFolder->ChangeNumPendingTotalMessages(-pendingTotal);
++    trashFolder->ChangeNumPendingUnread(-pendingUnread);
++    trashFolder->UpdateSummaryTotals(true);
++  }
++
    // The trash folder has effectively been deleted.
    nsCOMPtr<nsIMsgFolderNotificationService> notifier =
+       mozilla::components::FolderNotification::Service();

@@ -74,8 +74,12 @@ Trockenlauf bestanden, noch nicht gebaut).
 Ursache im Kern: `nsImapMailFolder::EmptyTrash` löscht Summary-Datei und
 Speicher (`DeleteStorage`), setzt aber den zwischengespeicherten Zähler
 (`mNumTotalMessages`) nie zurück und meldet nichts. Er stimmt erst nach einem
-Neustart wieder. Der Patch ruft danach `trashFolder->UpdateSummaryTotals(true)`
-auf: Zähler neu aus der leeren Datenbank lesen, Oberfläche benachrichtigen.
+Neustart wieder. Erster Testbau (v1, nur `UpdateSummaryTotals`): Zahl blieb
+stehen. Vermutung: `SetDBTransferInfo` stellt die alten Zähler wieder her und
+der anstehende Zähler (`mNumPendingTotalMessages`) bleibt, weil die URL-Rückmeldung
+beim Leeren mit Listener nicht beim Ordner ankommt. Der Patch (v2) setzt danach
+Datenbank-Zähler, anstehende Zähler auf 0 und ruft `UpdateSummaryTotals(true)`
+auf, damit die Oberfläche benachrichtigt wird.
 Wirkt nicht über `omni.ja`, nur im Build.
 
 ## Stand
